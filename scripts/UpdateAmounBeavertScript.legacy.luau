@@ -1,0 +1,22 @@
+local amount = script.Parent:WaitForChild("Amount")
+local touchPart = script.Parent:WaitForChild("BeaverPodiumPart")
+local db = false
+
+amount.Changed:Connect(function()
+	touchPart:WaitForChild("gui"):WaitForChild("name").Text = "Wood: " .. amount.Value
+end)
+
+touchPart.Touched:Connect(function(hit)
+	if hit.Parent:FindFirstChild("Humanoid") and db == false then
+		db = true
+		local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+		if player then
+			local wood = player:FindFirstChild("Wood")
+			if wood then
+				wood.Value += amount.Value
+				amount.Value = 0
+			end
+		end
+		db = false
+	end
+end)
