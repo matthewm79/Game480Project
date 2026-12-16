@@ -27,9 +27,9 @@ Debris = game:GetService("Debris")
 RunService = game:GetService("RunService")
 
 DamageValues = {
-	BaseDamage = 10,
-	SlashDamage = 20,
-	LungeDamage = 40
+	BaseDamage = 5,
+	SlashDamage = 10,
+	LungeDamage = 30
 }
 
 --For R15 avatars
@@ -110,6 +110,10 @@ function Blow(Hit)
 	UntagHumanoid(humanoid)
 	TagHumanoid(humanoid, Player)
 	humanoid:TakeDamage(Damage)	
+	local s = game:GetService("SoundService").Sounds.SwordHit:Clone()
+	s.Parent = Hit
+	s:Play()
+	Debris:AddItem(s, 2)
 end
 
 

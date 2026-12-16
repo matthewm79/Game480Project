@@ -1,8 +1,89 @@
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local creatureModel = script.Parent
 local activeMarker: NumberValue? = nil
 local isCollecting = false
+
+local fadeInInfo = TweenInfo.new(1, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local fadeOutInfo = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local creatureFadeInfo = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local activeTweens: { [Instance]: Tween } = {}
+
+local function fadeOutCreature(model: Instance)
+	for _, descendant in ipairs(model:GetDescendants()) do
+		if descendant:IsA("BasePart") then
+			descendant.CanCollide = false
+			descendant.CanTouch = false
+			local tween = TweenService:Create(descendant, creatureFadeInfo, {
+				Transparency = 1,
+			})
+			tween:Play()
+		end
+	end
+
+	if model:IsA("BasePart") then
+		model.CanCollide = false
+		model.CanTouch = false
+		local tween = TweenService:Create(model, creatureFadeInfo, {
+			Transparency = 1,
+		})
+		tween:Play()
+	end
+
+	task.wait(creatureFadeInfo.Time)
+	if model and model.Parent then
+		model:Destroy()
+	end
+end
+
+local function animateGuiState(player: Player, part: BasePart, visible: boolean, val: string)
+	if not player or not player.Character then
+		part:Destroy()
+		return
+	end
+
+	local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp or not hrp:IsA("BasePart") then
+		part:Destroy()
+		return
+	end
+
+	local surfaceGui = part:FindFirstChild("CollectGui")
+	local mainFrame = surfaceGui and surfaceGui:FindFirstChild("MainFrame")
+	local uiScale = mainFrame and mainFrame:FindFirstChild("UIScale")
+	if not surfaceGui or not mainFrame or not uiScale or not uiScale:IsA("UIScale") then
+		part:Destroy()
+		return
+	end
+
+	local textLabel = mainFrame:FindFirstChild("TextLabel")
+	if textLabel and textLabel:IsA("TextLabel") then
+		textLabel.TextColor3 = Color3.new(1, 0.427451, 0.0941176)
+		textLabel.Text = val
+	end
+
+	if surfaceGui:IsA("BillboardGui") or surfaceGui:IsA("SurfaceGui") then
+		surfaceGui.StudsOffset = Vector3.new(0, math.random(-1.5, 1.5) * 0.5, 0)
+	end
+
+	if activeTweens[uiScale] then
+		activeTweens[uiScale]:Cancel()
+	end
+
+	local targetScale = visible and 1 or 0
+	local scaleTween = TweenService:Create(uiScale, visible and fadeInInfo or fadeOutInfo, {
+		Scale = targetScale,
+	})
+
+	activeTweens[uiScale] = scaleTween
+	part.Position = hrp.Position
+	part.Parent = workspace
+	scaleTween:Play()
+	scaleTween.Completed:Wait()
+	part:Destroy()
+end
 
 local function getUpgradeStats(markerValue: number): (number, number)
 	if markerValue <= 0 then
@@ -88,7 +169,13 @@ local function startCollecting()
 end
 
 local beaverPart = creatureModel:WaitForChild("beaverOne")
+local hasBeenFed = false
+
 beaverPart.Touched:Connect(function(hit: BasePart)
+	if hasBeenFed then
+		return
+	end
+
 	local character = hit.Parent
 	if not character then
 		return
@@ -98,12 +185,29 @@ beaverPart.Touched:Connect(function(hit: BasePart)
 	local player = Players:GetPlayerFromCharacter(character)
 
 	if humanoid and humanoid.Health > 0 and player then
-		if player:FindFirstChild("Beaver") then
+		local tool = character:FindFirstChild("BeaverBerry")
+		if not tool then
 			return
 		end
-		
-		local tool = character:FindFirstChild("BeaverBerry")
-		if not tool then return end
+
+		hasBeenFed = true
+		tool:Destroy()
+		task.spawn(fadeOutCreature, creatureModel)
+
+		if player:FindFirstChild("Beaver") then
+			local woodGain = math.random(10, 20)
+			local woodStat = player:FindFirstChild("Wood")
+			if woodStat and woodStat:IsA("ValueBase") then
+				woodStat.Value += woodGain
+			end
+
+			local template = ReplicatedStorage:FindFirstChild("BillboardPart")
+			if template and template:IsA("BasePart") then
+				local part = template:Clone()
+				task.spawn(animateGuiState, player, part, true, "+" .. woodGain .. " Wood")
+			end
+			return
+		end
 
 		local marker = Instance.new("NumberValue")
 		marker.Name = "Beaver"
@@ -128,16 +232,20 @@ beaverPart.Touched:Connect(function(hit: BasePart)
 			if tamedFolder then
 				podium.Parent = tamedFolder
 			end
-			
-			local ui = podium:FindFirstChild("BeaverPodiumPart"):FindFirstChild("gui")
-			local ui1 = podium:FindFirstChild("BeaverPodiumPart"):FindFirstChild("gui2")
-			ui.Enabled = true
-			ui1.Enabled = true
-			tool:Destroy()
+
+			local podiumPart = podium:FindFirstChild("BeaverPodiumPart")
+			if podiumPart then
+				local ui = podiumPart:FindFirstChild("gui")
+				local ui1 = podiumPart:FindFirstChild("gui2")
+				if ui then
+					ui.Enabled = true
+				end
+				if ui1 then
+					ui1.Enabled = true
+				end
+			end
 		end
 
-		creatureModel:Destroy()
 		startCollecting()
-		
 	end
 end)

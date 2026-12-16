@@ -29,6 +29,15 @@ zombie.Humanoid.Died:connect(function()
 	clearParts(zombie)
 	script.Disabled = true
 end)
+task.spawn(function()
+	local moan = zombie:WaitForChild("Moan")
+	moan.Parent = zombie.HumanoidRootPart
+	while zombie.Parent and zombie.Humanoid.Health > 0 do
+		task.wait(math.random(5, 15))
+		moan.PlaybackSpeed = 0.9 + math.random() * 0.2
+		moan:Play()
+	end
+end)
 
 local lastMoan = os.time()
 math.randomseed(os.time())

@@ -72,7 +72,7 @@ local function respawnMetalRock(rock)
 	end
 	rock.Rock.CanTouch = true
 	rock.Rock.gui.Enabled = true
-	rock.Rock.Health.Value = 15
+	rock.Rock.Health.Value = 30
 end
 
 for _, rock in pairs(rockFolder:GetChildren()) do
@@ -97,7 +97,7 @@ for _, rock in pairs(rockFolder:GetChildren()) do
 					local part = ReplicatedStorage:WaitForChild("BillboardPart"):Clone()
 					animateGuiState(plr, part, 1, "+" .. stoneGain .. " Stone")
 
-					task.wait(5)
+					task.wait(25)
 					respawnRock(rock)
 				end
 			end
@@ -141,7 +141,7 @@ for _, rock in pairs(metalRockFolder:GetChildren()) do
 					local part = ReplicatedStorage:WaitForChild("BillboardPart"):Clone()
 					animateGuiState(plr, part, 1, "+" .. metalGain .. " Metal")
 
-					task.wait(5)
+					task.wait(45)
 					respawnMetalRock(rock)
 				end
 			end

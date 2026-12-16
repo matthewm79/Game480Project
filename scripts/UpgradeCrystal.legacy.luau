@@ -73,7 +73,7 @@ for _, crystal in pairs(crystalFolder:GetChildren()) do
 				crystal.Collision.CanTouch = false
 				local part = ReplicatedStorage:WaitForChild("BillboardPart"):Clone()
 				animateGuiState(plr, part, 1, "+1 ".. item.Name)
-				task.wait(5)
+				task.wait(180)
 				respawnCrystal(crystal)
 			end
 		end

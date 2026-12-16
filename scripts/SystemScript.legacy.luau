@@ -205,7 +205,7 @@ function spawnHorde(numWaves, numEnemiesPerWave)
 end
 
 
-function startDay()
+function startDay(plr)
 	isDay.Value = true
 	hordeMusic:Stop()
 
@@ -225,11 +225,14 @@ function startDay()
 	windSound:Play()
 	hordeMusic:Stop()
 	dayMusic:Play()
+	
+	spawnDayTimeCreatures(plr)
+	
 	local ss = game:GetService("SoundService"):WaitForChild("Sounds")
 	for i = 1, 10 do
 		updateClockEvent:FireAllClients(i)
 		ss:FindFirstChild("ClockTickSound"):Play()
-		task.wait(4)
+		task.wait(30)
 	end
 end
 
@@ -269,39 +272,50 @@ end
 function spawnDayTimeCreatures(plr)
 	local spawnFolder = workspace:WaitForChild("FriendlySpawn")
 	local creatureFolder = workspace:WaitForChild("FriendlyCreatures")
-	local ghostSpawn = spawnFolder:WaitForChild("GhostSpawnPart")
-	local beaverSpawn = spawnFolder:WaitForChild("BeaverSpawnPart")
-	local gemGuySpawn = spawnFolder:WaitForChild("GemGuySpawnPart")
-	local frogSpawn = spawnFolder:WaitForChild("FrogSpawnPart")
+	local ghostSpawn = spawnFolder:WaitForChild("GhostSpawnFolder")
+	local beaverSpawn = spawnFolder:WaitForChild("BeaverSpawnFolder")
+	local gemGuySpawn = spawnFolder:WaitForChild("GemSpawnFolder")
+	local frogSpawn = spawnFolder:WaitForChild("FrogSpawnFolder")
 	
-	local ghost = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Ghost1"):Clone()
-	ghost:PivotTo(ghostSpawn.CFrame + Vector3.new(0, 5, 0))
-	ghost.Parent = creatureFolder
+	for _, part in pairs(ghostSpawn:GetChildren()) do
+		local ghost = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Ghost1"):Clone()
+		ghost:PivotTo(part.CFrame + Vector3.new(0, 5, 0))
+		ghost.Parent = creatureFolder
+	end
 	
-	local beaver = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Beaver1"):Clone()
-	beaver:PivotTo(beaverSpawn.CFrame + Vector3.new(0, 5, 0))
-	beaver.Parent = creatureFolder
+	for _, part in pairs(beaverSpawn:GetChildren()) do
+		local beaver = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Beaver1"):Clone()
+		beaver:PivotTo(part.CFrame + Vector3.new(0, 5, 0))
+		beaver.Parent = creatureFolder
+	end
 	
-	local gemGuy = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("GemGuy1"):Clone()
-	gemGuy:PivotTo(gemGuySpawn.CFrame + Vector3.new(0, 5, 0))
-	gemGuy.Parent = creatureFolder
+	for _, part in pairs(gemGuySpawn:GetChildren()) do
+		local gemGuy = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("GemGuy1"):Clone()
+		gemGuy:PivotTo(part.CFrame + Vector3.new(0, 5, 0))
+		gemGuy.Parent = creatureFolder
+	end
 	
-	local frog = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Frog1"):Clone()
-	frog:PivotTo(frogSpawn.CFrame + Vector3.new(0, 5, 0))
-	frog.Parent = creatureFolder
+	
+	for _, part in pairs(frogSpawn:GetChildren()) do
+		local frog = game:GetService("ReplicatedStorage"):WaitForChild("Creatures"):WaitForChild("Frog1"):Clone()
+		frog:PivotTo(part.CFrame + Vector3.new(0, 5, 0))
+		frog.Parent = creatureFolder
+	end
 end
 
 function main(plr)
 	
-	local numWave = numNight + 1
-	local numEnemy = 2 * numWave
+	local numWave = math.min(5, math.floor((numNight + 1) / 2))
+	local numEnemy = math.max(2, math.floor(1.5 + numNight * 0.75 + numWave * 0.5))
 	task.wait(3)
-	startDay()
-	spawnDayTimeCreatures(plr)
+	startDay(plr)
+	
 	--guiEvent:FireAllClients("wait")
 	print("ran")
 	startNight()
 	spawnHorde(numWave, numEnemy)
+	hordeMusic:Stop()
+	game:GetService("SoundService").Sounds.NightSurvived:Play()
 	numNight += 1
 	print("END")
 	guiEvent:FireAllClients("day")
